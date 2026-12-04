@@ -44,7 +44,7 @@
       "P3V3_8Core_32GB_PROD": "P3v3"
     },
     "skuName": "[variables('planSkuMap')[parameters('appServicePlanSize')]]",
-    "dockerImage": "DOCKER|syncfusion/boldbi:latest",
+    "dockerImage": "syncfusion/boldbi:latest",
     "blobStorageUri": "[concat(parameters('storageAccountName'), '.blob.core.windows.net')]"
   },
   "resources": [
@@ -88,7 +88,7 @@
         "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', variables('planName'))]",
         "httpsOnly": "true",
         "siteConfig": {
-          "linuxFxVersion": "[variables('dockerImage')]",
+          "linuxFxVersion": "sitecontainers",
           "alwaysOn": true,
           "healthCheckPath": "/api/status",
           "healthCheckEvictionTimeInMin": 2,
@@ -100,10 +100,6 @@
             {
               "name": "APP_URL",
               "value": "[concat('https://', parameters('appServiceName'), '.azurewebsites.net')]"
-            },
-            {
-              "name": "WEBSITES_PORT",
-              "value": "80"
             },
             {
               "name": "BOLD_SERVICES_AZUREBLOB_ACCESSKEY",
@@ -198,6 +194,49 @@
               "value": "http://localhost:6507/reporting/viewer"
             }
           ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Web/sites/sitecontainers",
+      "apiVersion": "2023-12-01",
+      "name": "[concat(parameters('appServiceName'), '/main')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+      ],
+      "properties": {
+        "image": "[variables('dockerImage')]",
+        "targetPort": "80",
+        "isMain": true,
+        "authType": "Anonymous",
+        "inheritAppSettingsAndConnectionStrings": true
+      }
+    },
+    {
+      "type": "Microsoft.Web/sites/config",
+      "apiVersion": "2023-12-01",
+      "name": "[concat(parameters('appServiceName'), '/logs')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites', parameters('appServiceName'))]"
+      ],
+      "properties": {
+        "applicationLogs": {
+          "fileSystem": {
+            "level": "Information"
+          }
+        },
+        "httpLogs": {
+          "fileSystem": {
+            "enabled": true,
+            "retentionInMb": 35,
+            "retentionInDays": 7
+          }
+        },
+        "detailedErrorMessages": {
+          "enabled": true
+        },
+        "failedRequestsTracing": {
+          "enabled": true
         }
       }
     },
